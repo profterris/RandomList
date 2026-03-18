@@ -1,0 +1,1015 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Répartition aléatoire — groupes</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<style>
+  :root {
+    --bg: #f5f0e8;
+    --surface: #fffdf8;
+    --ink: #1a1a2e;
+    --ink-light: #4a4a6a;
+    --accent: #c84b31;
+    --accent2: #2d6a4f;
+    --border: #d8d0c0;
+    --group-colors: #c84b31, #2d6a4f, #1a4a8a, #7b4f9e, #b85c00, #1a6a7a, #8a2040, #3d6a00, #5a3a8a, #0a5a4a;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--ink);
+    font-family: 'Syne', sans-serif;
+    min-height: 100vh;
+    padding: 2rem 1.5rem 4rem;
+  }
+
+  header {
+    max-width: 900px;
+    margin: 0 auto 2.5rem;
+    display: flex;
+    align-items: baseline;
+    gap: 1rem;
+    border-bottom: 3px solid var(--ink);
+    padding-bottom: 1rem;
+  }
+
+  header h1 {
+    font-size: 2rem;
+    font-weight: 800;
+    letter-spacing: -0.03em;
+    line-height: 1;
+  }
+
+  header span {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.75rem;
+    color: var(--ink-light);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  .layout {
+    max-width: 900px;
+    margin: 0 auto;
+    display: grid;
+    grid-template-columns: 340px 1fr;
+    gap: 2rem;
+    align-items: start;
+  }
+
+  /* ── panneau gauche ── */
+  .panel {
+    background: var(--surface);
+    border: 2px solid var(--ink);
+    border-radius: 4px;
+    overflow: hidden;
+  }
+
+  .panel-header {
+    background: var(--ink);
+    color: #fff;
+    padding: 0.65rem 1rem;
+    font-size: 0.8rem;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+
+  .panel-body { padding: 1rem; }
+
+  /* tabs */
+  .tabs {
+    display: flex;
+    border-bottom: 2px solid var(--border);
+    margin-bottom: 1rem;
+  }
+
+  .tab {
+    padding: 0.45rem 0.7rem;
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    cursor: pointer;
+    border: none;
+    background: none;
+    color: var(--ink-light);
+    font-family: 'Syne', sans-serif;
+    transition: color 0.15s;
+    border-bottom: 3px solid transparent;
+    margin-bottom: -2px;
+  }
+
+  .tab.active {
+    color: var(--accent);
+    border-bottom-color: var(--accent);
+  }
+
+  .tab-content { display: none; }
+  .tab-content.active { display: block; }
+
+  textarea {
+    width: 100%;
+    height: 130px;
+    resize: vertical;
+    border: 1.5px solid var(--border);
+    border-radius: 3px;
+    padding: 0.6rem;
+    font-family: 'DM Mono', monospace;
+    font-size: 0.8rem;
+    background: var(--bg);
+    color: var(--ink);
+    line-height: 1.5;
+    transition: border-color 0.15s;
+  }
+
+  textarea:focus { outline: none; border-color: var(--ink); }
+
+  input[type="text"], input[type="url"] {
+    width: 100%;
+    padding: 0.5rem 0.65rem;
+    border: 1.5px solid var(--border);
+    border-radius: 3px;
+    font-family: 'DM Mono', monospace;
+    font-size: 0.8rem;
+    background: var(--bg);
+    color: var(--ink);
+    transition: border-color 0.15s;
+  }
+
+  input:focus { outline: none; border-color: var(--ink); }
+
+  .hint {
+    font-size: 0.7rem;
+    color: var(--ink-light);
+    margin-top: 0.4rem;
+    line-height: 1.4;
+    font-family: 'DM Mono', monospace;
+  }
+
+  .btn {
+    padding: 0.55rem 1.1rem;
+    border: 2px solid var(--ink);
+    border-radius: 3px;
+    font-family: 'Syne', sans-serif;
+    font-size: 0.78rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: background 0.15s, color 0.15s;
+    letter-spacing: 0.05em;
+  }
+
+  .btn-primary {
+    background: var(--ink);
+    color: #fff;
+  }
+
+  .btn-primary:hover { background: var(--accent); border-color: var(--accent); }
+
+  .btn-secondary {
+    background: transparent;
+    color: var(--ink);
+  }
+
+  .btn-secondary:hover { background: var(--ink); color: #fff; }
+
+  .btn-small {
+    padding: 0.25rem 0.6rem;
+    font-size: 0.7rem;
+    border-width: 1.5px;
+  }
+
+  .btn-accent {
+    background: var(--accent);
+    color: #fff;
+    border-color: var(--accent);
+  }
+
+  .btn-accent:hover { background: #a33a22; border-color: #a33a22; }
+
+  .btn-pdf {
+    background: var(--accent2);
+    color: #fff;
+    border-color: var(--accent2);
+  }
+
+  .btn-pdf:hover { background: #1e4d37; border-color: #1e4d37; }
+  .btn-pdf:disabled { opacity: 0.35; cursor: not-allowed; }
+
+  .row { display: flex; gap: 0.5rem; align-items: center; margin-top: 0.6rem; }
+  .row-stretch { display: flex; gap: 0.5rem; align-items: center; }
+  .row-stretch input { flex: 1; }
+
+  /* liste élèves */
+  .student-list-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 0.6rem;
+  }
+
+  .student-count {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.72rem;
+    color: var(--ink-light);
+  }
+
+  #student-list {
+    list-style: none;
+    max-height: 220px;
+    overflow-y: auto;
+    border: 1.5px solid var(--border);
+    border-radius: 3px;
+    background: var(--bg);
+  }
+
+  #student-list li {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.35rem 0.6rem;
+    border-bottom: 1px solid var(--border);
+    font-size: 0.82rem;
+    transition: background 0.1s;
+  }
+
+  #student-list li:last-child { border-bottom: none; }
+
+  #student-list li.absent {
+    opacity: 0.4;
+    text-decoration: line-through;
+  }
+
+  #student-list li input[type="checkbox"] {
+    width: auto;
+    accent-color: var(--accent);
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+
+  #student-list li span {
+    flex: 1;
+    font-family: 'DM Mono', monospace;
+    font-size: 0.78rem;
+  }
+
+  #student-list li button {
+    background: none;
+    border: none;
+    cursor: pointer;
+    color: var(--ink-light);
+    font-size: 0.75rem;
+    padding: 0.1rem 0.3rem;
+    border-radius: 2px;
+    transition: color 0.15s, background 0.15s;
+    line-height: 1;
+  }
+
+  #student-list li button:hover { color: var(--accent); background: rgba(200,75,49,0.08); }
+
+  /* contrôles */
+  .controls {
+    background: var(--surface);
+    border: 2px solid var(--ink);
+    border-radius: 4px;
+    padding: 1rem;
+    margin-top: 1rem;
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    flex-wrap: wrap;
+  }
+
+  .ctrl-label {
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+
+  select {
+    padding: 0.45rem 0.6rem;
+    border: 2px solid var(--ink);
+    border-radius: 3px;
+    font-family: 'DM Mono', monospace;
+    font-size: 0.85rem;
+    background: var(--bg);
+    color: var(--ink);
+    cursor: pointer;
+  }
+
+  select:focus { outline: none; }
+
+  .divider {
+    width: 1px;
+    height: 28px;
+    background: var(--border);
+  }
+
+  /* groupes résultats */
+  .results-area {
+    background: var(--surface);
+    border: 2px solid var(--ink);
+    border-radius: 4px;
+    overflow: hidden;
+    min-height: 200px;
+  }
+
+  .results-header {
+    background: var(--ink);
+    color: #fff;
+    padding: 0.65rem 1rem;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  .results-title {
+    font-size: 0.8rem;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+  }
+
+  .results-body { padding: 1rem; }
+
+  .groups-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+    gap: 0.85rem;
+  }
+
+  .group-card {
+    border: 2px solid;
+    border-radius: 4px;
+    overflow: hidden;
+    animation: fadeIn 0.25s ease forwards;
+    opacity: 0;
+  }
+
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(6px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .group-card:nth-child(1) { animation-delay: 0.03s; }
+  .group-card:nth-child(2) { animation-delay: 0.06s; }
+  .group-card:nth-child(3) { animation-delay: 0.09s; }
+  .group-card:nth-child(4) { animation-delay: 0.12s; }
+  .group-card:nth-child(5) { animation-delay: 0.15s; }
+  .group-card:nth-child(6) { animation-delay: 0.18s; }
+  .group-card:nth-child(7) { animation-delay: 0.21s; }
+  .group-card:nth-child(8) { animation-delay: 0.24s; }
+
+  .group-title {
+    padding: 0.35rem 0.7rem;
+    font-size: 0.7rem;
+    font-weight: 800;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: #fff;
+  }
+
+  .group-members {
+    padding: 0.5rem 0.7rem;
+    background: #fff;
+  }
+
+  .group-members li {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.77rem;
+    padding: 0.18rem 0;
+    border-bottom: 1px solid #f0ece4;
+    list-style: none;
+    color: var(--ink);
+  }
+
+  .group-members li:last-child { border-bottom: none; }
+
+  .empty-state {
+    padding: 3rem 1rem;
+    text-align: center;
+    color: var(--ink-light);
+  }
+
+  .empty-state .icon { font-size: 2.5rem; margin-bottom: 0.75rem; opacity: 0.3; }
+
+  .empty-state p {
+    font-size: 0.8rem;
+    font-family: 'DM Mono', monospace;
+    line-height: 1.5;
+  }
+
+  .error-msg {
+    font-size: 0.75rem;
+    color: var(--accent);
+    font-family: 'DM Mono', monospace;
+    margin-top: 0.4rem;
+  }
+
+  .loading-msg {
+    font-size: 0.75rem;
+    color: var(--accent2);
+    font-family: 'DM Mono', monospace;
+    margin-top: 0.4rem;
+  }
+
+  /* file input */
+  .file-label {
+    display: block;
+    border: 2px dashed var(--border);
+    border-radius: 3px;
+    padding: 0.85rem;
+    text-align: center;
+    cursor: pointer;
+    transition: border-color 0.15s, background 0.15s;
+    font-size: 0.78rem;
+    color: var(--ink-light);
+    font-family: 'DM Mono', monospace;
+  }
+
+  .file-label:hover { border-color: var(--ink); background: var(--bg); color: var(--ink); }
+
+  input[type="file"] { display: none; }
+
+  .summary-tag {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.68rem;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 2px;
+    padding: 0.15rem 0.45rem;
+    color: var(--ink-light);
+  }
+
+  @media (max-width: 700px) {
+    .layout { grid-template-columns: 1fr; }
+    header h1 { font-size: 1.4rem; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Répartition groupes</h1>
+  <span>aléatoire &amp; configurable</span>
+</header>
+
+<div class="layout">
+
+  <!-- panneau gauche -->
+  <div>
+    <div class="panel">
+      <div class="panel-header">① importer la liste</div>
+      <div class="panel-body">
+
+        <div class="tabs">
+          <button class="tab active" data-tab="copier">Coller</button>
+          <button class="tab" data-tab="gdrive">Drive / URL</button>
+          <button class="tab" data-tab="fichier">Fichier</button>
+          <button class="tab" data-tab="manuel">Manuel</button>
+        </div>
+
+        <!-- coller -->
+        <div class="tab-content active" id="tab-copier">
+          <textarea id="paste-input" placeholder="Un élève par ligne&#10;Dupont Marie&#10;Martin Lucas&#10;..."></textarea>
+          <div class="hint">Un nom par ligne. Les lignes vides sont ignorées.</div>
+          <div class="row">
+            <button class="btn btn-primary btn-small" onclick="importFromPaste()">Importer</button>
+            <button class="btn btn-secondary btn-small" onclick="document.getElementById('paste-input').value=''">Effacer</button>
+          </div>
+        </div>
+
+        <!-- gdrive / url -->
+        <div class="tab-content" id="tab-gdrive">
+          <input type="url" id="drive-url" placeholder="https://docs.google.com/document/d/...">
+          <div class="hint">Le document doit être partagé en lecture publique ("toute personne disposant du lien").</div>
+          <div id="drive-error" class="error-msg"></div>
+          <div id="drive-loading" class="loading-msg" style="display:none">Chargement…</div>
+          <div class="row" style="margin-top:0.6rem">
+            <button class="btn btn-primary btn-small" onclick="importFromDrive()">Charger</button>
+          </div>
+        </div>
+
+        <!-- fichier xlsx / docx / pdf -->
+        <div class="tab-content" id="tab-fichier">
+          <label class="file-label" for="file-input">
+            <div style="font-size:1.5rem;margin-bottom:0.4rem">📂</div>
+            Glisser ou cliquer pour choisir un fichier<br>
+            <span style="font-size:0.7rem;opacity:0.7">.xlsx · .xls · .docx · .pdf</span>
+          </label>
+          <input type="file" id="file-input" accept=".xlsx,.xls,.docx,.pdf" onchange="importFromFile(this)">
+          <div id="file-error" class="error-msg"></div>
+          <div id="file-loading" class="loading-msg" style="display:none">Lecture du fichier…</div>
+          <div class="hint" style="margin-top:0.5rem">xlsx : première colonne · docx/pdf : chaque ligne non vide devient un élève.</div>
+        </div>
+
+        <!-- manuel -->
+        <div class="tab-content" id="tab-manuel">
+          <div class="row-stretch">
+            <input type="text" id="manual-input" placeholder="Nom de l'élève" onkeydown="if(event.key==='Enter')addManual()">
+            <button class="btn btn-primary btn-small" onclick="addManual()">Ajouter</button>
+          </div>
+          <div class="hint" style="margin-top:0.4rem">Appuyer sur Entrée ou cliquer "Ajouter".</div>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- liste élèves -->
+    <div class="panel" style="margin-top:1rem" id="student-panel">
+      <div class="panel-header">
+        ② liste des élèves
+        <span id="absent-note" style="font-size:0.68rem;font-weight:400;opacity:0.75;margin-left:auto"></span>
+      </div>
+      <div class="panel-body">
+        <div class="student-list-header">
+          <span class="student-count" id="student-count">0 élève(s)</span>
+          <button class="btn btn-secondary btn-small" onclick="clearStudents()">Vider</button>
+        </div>
+        <ul id="student-list">
+          <li style="padding:1.2rem;color:var(--ink-light);font-size:0.78rem;font-family:'DM Mono',monospace;justify-content:center">
+            Aucun élève importé
+          </li>
+        </ul>
+        <div class="hint" style="margin-top:0.5rem">Décocher = absent (exclu de la répartition).</div>
+      </div>
+    </div>
+
+    <!-- contrôles -->
+    <div class="controls">
+      <span class="ctrl-label">Élèves par groupe</span>
+      <select id="group-size">
+        <option value="2">2</option>
+        <option value="3">3</option>
+        <option value="4" selected>4</option>
+        <option value="5">5</option>
+        <option value="6">6</option>
+        <option value="7">7</option>
+        <option value="8">8</option>
+        <option value="9">9</option>
+        <option value="10">10</option>
+      </select>
+      <div class="divider"></div>
+      <button class="btn btn-accent" onclick="distribute()" id="btn-distribute">Répartir</button>
+      <button class="btn btn-secondary" onclick="distribute()" id="btn-redo" style="display:none">↺ Recommencer</button>
+    </div>
+  </div>
+
+  <!-- panneau résultats -->
+  <div class="results-area">
+    <div class="results-header">
+      <span class="results-title">③ groupes</span>
+      <div style="display:flex;align-items:center;gap:0.6rem">
+        <span id="results-meta" class="summary-tag"></span>
+        <button class="btn btn-pdf btn-small" id="btn-pdf" onclick="downloadPDF()" style="display:none">⬇ PDF</button>
+      </div>
+    </div>
+    <div class="results-body">
+      <div id="groups-output">
+        <div class="empty-state">
+          <div class="icon">⬡</div>
+          <p>Importez des élèves,<br>choisissez la taille des groupes,<br>puis cliquez sur "Répartir".</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+// ── état ──────────────────────────────────────────────────────────────
+const state = {
+  students: [], // { name, present }
+  groups: [],   // tableau de tableaux de noms (dernière répartition)
+};
+
+const COLORS = [
+  '#c84b31','#2d6a4f','#1a4a8a','#7b4f9e',
+  '#b85c00','#1a6a7a','#8a2040','#3d6a00','#5a3a8a','#0a5a4a',
+];
+
+// ── tabs ──────────────────────────────────────────────────────────────
+document.querySelectorAll('.tab').forEach(btn => {
+  btn.addEventListener('click', () => {
+    const tab = btn.dataset.tab;
+    document.querySelectorAll('.tab').forEach(b => b.classList.remove('active'));
+    document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+    btn.classList.add('active');
+    document.getElementById('tab-' + tab).classList.add('active');
+  });
+});
+
+// ── import paste ──────────────────────────────────────────────────────
+function importFromPaste() {
+  const text = document.getElementById('paste-input').value;
+  const lines = text.split('\n').map(l => l.trim()).filter(Boolean);
+  if (!lines.length) return;
+  addStudents(lines);
+}
+
+// ── import gdrive ─────────────────────────────────────────────────────
+function extractDocId(url) {
+  // Google Docs : /d/{ID}/
+  const m = url.match(/\/d\/([a-zA-Z0-9_-]{25,})/);
+  return m ? m[1] : null;
+}
+
+async function importFromDrive() {
+  const url = document.getElementById('drive-url').value.trim();
+  const errEl = document.getElementById('drive-error');
+  const loadEl = document.getElementById('drive-loading');
+  errEl.textContent = '';
+
+  if (!url) { errEl.textContent = 'Veuillez saisir une URL.'; return; }
+
+  const id = extractDocId(url);
+  if (!id) { errEl.textContent = 'URL non reconnue. Format attendu : docs.google.com/document/d/…'; return; }
+
+  const exportUrl = `https://docs.google.com/document/d/${id}/export?format=txt`;
+  loadEl.style.display = 'block';
+
+  try {
+    const resp = await fetch(exportUrl);
+    loadEl.style.display = 'none';
+    if (!resp.ok) throw new Error('HTTP ' + resp.status);
+    const text = await resp.text();
+    const lines = text.split('\n').map(l => l.trim()).filter(Boolean);
+    if (!lines.length) { errEl.textContent = 'Document vide ou inaccessible.'; return; }
+    addStudents(lines);
+  } catch(e) {
+    loadEl.style.display = 'none';
+    errEl.textContent = 'Erreur de chargement. Vérifiez que le document est partagé publiquement.';
+  }
+}
+
+// ── import fichier ────────────────────────────────────────────────────
+function importFromFile(input) {
+  const file = input.files[0];
+  if (!file) return;
+  const errEl = document.getElementById('file-error');
+  const loadEl = document.getElementById('file-loading');
+  errEl.textContent = '';
+  loadEl.style.display = 'none';
+  const ext = file.name.split('.').pop().toLowerCase();
+
+  if (ext === 'pdf') {
+    loadEl.style.display = 'block';
+    const reader = new FileReader();
+    reader.onload = async e => {
+      try {
+        const typedArray = new Uint8Array(e.target.result);
+        // configurer le worker PDF.js
+        pdfjsLib.GlobalWorkerOptions.workerSrc =
+          'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+        const pdf = await pdfjsLib.getDocument({ data: typedArray }).promise;
+        let fullText = '';
+        for (let p = 1; p <= pdf.numPages; p++) {
+          const page = await pdf.getPage(p);
+          const content = await page.getTextContent();
+          // reconstituer les lignes en regroupant les items par position y
+          const items = content.items;
+          let lastY = null;
+          for (const item of items) {
+            const y = Math.round(item.transform[5]);
+            if (lastY !== null && Math.abs(y - lastY) > 2) {
+              fullText += '\n';
+            }
+            fullText += item.str;
+            lastY = y;
+          }
+          fullText += '\n';
+        }
+        loadEl.style.display = 'none';
+        const lines = fullText.split('\n').map(l => l.trim()).filter(Boolean);
+        if (!lines.length) { errEl.textContent = 'Aucun texte trouvé dans ce PDF.'; return; }
+        addStudents(lines);
+      } catch(err) {
+        loadEl.style.display = 'none';
+        errEl.textContent = 'Erreur de lecture du PDF. Vérifiez que le fichier n\'est pas protégé.';
+      }
+    };
+    reader.readAsArrayBuffer(file);
+
+  } else if (ext === 'docx') {
+    const reader = new FileReader();
+    reader.onload = e => {
+      mammoth.extractRawText({ arrayBuffer: e.target.result })
+        .then(result => {
+          const lines = result.value.split('\n').map(l => l.trim()).filter(Boolean);
+          if (!lines.length) { errEl.textContent = 'Aucun texte trouvé.'; return; }
+          addStudents(lines);
+        })
+        .catch(() => errEl.textContent = 'Erreur de lecture du fichier docx.');
+    };
+    reader.readAsArrayBuffer(file);
+
+  } else if (ext === 'xlsx' || ext === 'xls') {
+    const reader = new FileReader();
+    reader.onload = e => {
+      try {
+        const wb = XLSX.read(e.target.result, { type: 'array' });
+        const ws = wb.Sheets[wb.SheetNames[0]];
+        const rows = XLSX.utils.sheet_to_json(ws, { header: 1 });
+        const names = [];
+        for (const row of rows) {
+          for (const cell of row) {
+            const val = String(cell || '').trim();
+            if (val) { names.push(val); break; }
+          }
+        }
+        if (!names.length) { errEl.textContent = 'Aucune donnée trouvée dans la première colonne.'; return; }
+        addStudents(names);
+      } catch(e) {
+        errEl.textContent = 'Erreur de lecture du fichier xlsx.';
+      }
+    };
+    reader.readAsArrayBuffer(file);
+
+  } else {
+    errEl.textContent = 'Format non supporté. Utilisez .xlsx, .xls, .docx ou .pdf.';
+  }
+  input.value = '';
+}
+
+// ── import manuel ─────────────────────────────────────────────────────
+function addManual() {
+  const input = document.getElementById('manual-input');
+  const name = input.value.trim();
+  if (!name) return;
+  addStudents([name]);
+  input.value = '';
+  input.focus();
+}
+
+// ── gestion liste ─────────────────────────────────────────────────────
+function addStudents(names) {
+  names.forEach(name => {
+    if (!state.students.find(s => s.name === name)) {
+      state.students.push({ name, present: true });
+    }
+  });
+  renderStudentList();
+}
+
+function clearStudents() {
+  state.students = [];
+  renderStudentList();
+  resetResults();
+}
+
+function togglePresence(idx) {
+  state.students[idx].present = !state.students[idx].present;
+  renderStudentList();
+}
+
+function removeStudent(idx) {
+  state.students.splice(idx, 1);
+  renderStudentList();
+}
+
+function renderStudentList() {
+  const ul = document.getElementById('student-list');
+  const countEl = document.getElementById('student-count');
+  const absentEl = document.getElementById('absent-note');
+
+  if (!state.students.length) {
+    ul.innerHTML = '<li style="padding:1.2rem;color:var(--ink-light);font-size:0.78rem;font-family:\'DM Mono\',monospace;justify-content:center">Aucun élève importé</li>';
+    countEl.textContent = '0 élève(s)';
+    absentEl.textContent = '';
+    return;
+  }
+
+  const present = state.students.filter(s => s.present).length;
+  const absent = state.students.length - present;
+  countEl.textContent = `${state.students.length} élève(s)`;
+  absentEl.textContent = absent ? `${absent} absent(s)` : '';
+
+  ul.innerHTML = state.students.map((s, i) => `
+    <li class="${s.present ? '' : 'absent'}">
+      <input type="checkbox" ${s.present ? 'checked' : ''} onchange="togglePresence(${i})">
+      <span>${escHtml(s.name)}</span>
+      <button onclick="removeStudent(${i})" title="Supprimer">✕</button>
+    </li>
+  `).join('');
+}
+
+function escHtml(str) {
+  return str.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+// ── répartition ───────────────────────────────────────────────────────
+function distribute() {
+  const present = state.students.filter(s => s.present).map(s => s.name);
+  if (!present.length) {
+    showToast('Aucun élève présent.');
+    return;
+  }
+
+  const groupSize = parseInt(document.getElementById('group-size').value);
+  const shuffled = shuffle([...present]);
+  const nbGroups = Math.ceil(shuffled.length / groupSize);
+  const groups = Array.from({ length: nbGroups }, () => []);
+
+  // remplissage de base
+  shuffled.forEach((name, i) => {
+    groups[i % nbGroups].push(name);
+  });
+
+  renderGroups(groups, present.length, groupSize);
+  state.groups = groups;
+  document.getElementById('btn-redo').style.display = 'inline-flex';
+  document.getElementById('btn-pdf').style.display = 'inline-flex';
+}
+
+function shuffle(arr) {
+  for (let i = arr.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+  return arr;
+}
+
+function renderGroups(groups, total, groupSize) {
+  const out = document.getElementById('groups-output');
+  const meta = document.getElementById('results-meta');
+
+  const nbGroups = groups.length;
+  meta.textContent = `${nbGroups} groupe(s) · ${total} élève(s)`;
+
+  out.innerHTML = `<div class="groups-grid">${
+    groups.map((g, i) => {
+      const color = COLORS[i % COLORS.length];
+      return `
+        <div class="group-card" style="border-color:${color};animation-delay:${i*0.04}s">
+          <div class="group-title" style="background:${color}">Groupe ${i + 1}</div>
+          <ul class="group-members">
+            ${g.map(n => `<li>${escHtml(n)}</li>`).join('')}
+          </ul>
+        </div>
+      `;
+    }).join('')
+  }</div>`;
+}
+
+function resetResults() {
+  document.getElementById('groups-output').innerHTML = `
+    <div class="empty-state">
+      <div class="icon">⬡</div>
+      <p>Importez des élèves,<br>choisissez la taille des groupes,<br>puis cliquez sur "Répartir".</p>
+    </div>`;
+  document.getElementById('results-meta').textContent = '';
+  document.getElementById('btn-redo').style.display = 'none';
+  document.getElementById('btn-pdf').style.display = 'none';
+  state.groups = [];
+}
+
+// ── export pdf ────────────────────────────────────────────────────────
+function downloadPDF() {
+  if (!state.groups.length) return;
+  const { jsPDF } = window.jspdf;
+  const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+
+  const W = 210, H = 297;
+  const marginX = 15, marginTop = 30, marginBot = 14;
+  const gap = 6;
+  const colW = (W - marginX * 2 - gap) / 2;
+  const now = new Date();
+  const dateStr = now.toLocaleDateString('fr-FR', { day: '2-digit', month: 'long', year: 'numeric' });
+
+  const PALETTE = [
+    [200,75,49],[45,106,79],[26,74,138],[123,79,158],
+    [184,92,0],[26,106,122],[138,32,64],[61,106,0],[90,58,138],[10,90,74],
+  ];
+
+  const titleH = 8;   // hauteur de l'en-tête de carte
+  const rowH   = 6.5; // hauteur d'une ligne élève
+  const padV   = 3;   // padding vertical dans le corps
+  const cardGap= 5;   // espace entre cartes
+
+  function cardHeight(members) {
+    return titleH + padV * 2 + members.length * rowH;
+  }
+
+  function drawHeader(pageNum) {
+    doc.setFillColor(26, 26, 46);
+    doc.rect(0, 0, W, 22, 'F');
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(14);
+    doc.setTextColor(255, 255, 255);
+    doc.text('Répartition des groupes', marginX, 14);
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(8);
+    doc.setTextColor(200, 200, 200);
+    const total = state.groups.reduce((a, g) => a + g.length, 0);
+    if (pageNum === 1) {
+      doc.text(`${dateStr}   ·   ${state.groups.length} groupe(s)   ·   ${total} élève(s)`, marginX, 19);
+    }
+  }
+
+  function drawCard(groupIdx, members, x, y) {
+    const rgb = PALETTE[groupIdx % PALETTE.length];
+    // titre
+    doc.setFillColor(...rgb);
+    doc.roundedRect(x, y, colW, titleH, 2, 2, 'F');
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(9);
+    doc.setTextColor(255, 255, 255);
+    doc.text(`Groupe ${groupIdx + 1}`, x + 4, y + 5.5);
+
+    // corps
+    const bodyY = y + titleH;
+    const bodyH = padV * 2 + members.length * rowH;
+    doc.setFillColor(255, 253, 248);
+    doc.setDrawColor(...rgb);
+    doc.setLineWidth(0.35);
+    doc.rect(x, bodyY, colW, bodyH, 'FD');
+
+    // membres
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(8.5);
+    doc.setTextColor(26, 26, 46);
+    members.forEach((name, j) => {
+      const ly = bodyY + padV + (j + 0.72) * rowH;
+      doc.setFillColor(...rgb);
+      doc.circle(x + 4, ly - 0.8, 0.9, 'F');
+      doc.text(name, x + 8, ly);
+    });
+  }
+
+  // placement en deux colonnes, avec gestion de page
+  let page = 1;
+  drawHeader(page);
+
+  // on dispose les cartes en 2 colonnes côte à côte
+  // en suivant indépendamment yLeft et yRight
+  let yL = marginTop;
+  let yR = marginTop;
+  const xL = marginX;
+  const xR = marginX + colW + gap;
+  const yMax = H - marginBot;
+
+  function newPage() {
+    // pied de page courant
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(7);
+    doc.setTextColor(160, 160, 160);
+    doc.text(`Page ${page}`, W - marginX, H - 6, { align: 'right' });
+    doc.addPage();
+    page++;
+    drawHeader(page);
+    yL = marginTop;
+    yR = marginTop;
+  }
+
+  state.groups.forEach((members, i) => {
+    const ch = cardHeight(members);
+    // choisir la colonne la moins avancée
+    if (yL <= yR) {
+      if (yL + ch > yMax) { newPage(); }
+      drawCard(i, members, xL, yL);
+      yL += ch + cardGap;
+    } else {
+      if (yR + ch > yMax) { newPage(); }
+      drawCard(i, members, xR, yR);
+      yR += ch + cardGap;
+    }
+  });
+
+  // pied de page dernière page
+  doc.setFont('helvetica', 'normal');
+  doc.setFontSize(7);
+  doc.setTextColor(160, 160, 160);
+  doc.text(`Page ${page}`, W - marginX, H - 6, { align: 'right' });
+
+  const filename = `groupes_${now.toISOString().slice(0,10)}.pdf`;
+  doc.save(filename);
+}
+
+function showToast(msg) {
+  let t = document.getElementById('toast');
+  if (!t) {
+    t = document.createElement('div');
+    t.id = 'toast';
+    t.style.cssText = 'position:fixed;bottom:2rem;left:50%;transform:translateX(-50%);background:var(--ink);color:#fff;padding:0.6rem 1.2rem;border-radius:3px;font-family:\'DM Mono\',monospace;font-size:0.8rem;z-index:999;transition:opacity 0.3s';
+    document.body.appendChild(t);
+  }
+  t.textContent = msg;
+  t.style.opacity = '1';
+  clearTimeout(t._timer);
+  t._timer = setTimeout(() => t.style.opacity = '0', 2500);
+}
+</script>
+</body>
+</html>
