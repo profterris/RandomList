@@ -614,7 +614,14 @@ document.querySelectorAll('.tab').forEach(btn => {
 // ── import paste ──────────────────────────────────────────────────────
 function importFromPaste() {
   const text = document.getElementById('paste-input').value;
-  const lines = text.split('\n').map(l => l.trim()).filter(Boolean);
+  // normaliser les fins de ligne (\r\n Windows/Sheets → \n)
+  const normalized = text.replace(/\r\n/g, '\n').replace(/\r/g, '\n');
+  const lines = normalized.split('\n')
+    .map(l => {
+      // si la ligne contient des tabulations (colonnes Sheets), on les joint par un espace
+      return l.split('\t').map(c => c.trim()).filter(Boolean).join(' ');
+    })
+    .filter(Boolean);
   if (!lines.length) return;
   addStudents(lines);
 }
